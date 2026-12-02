@@ -22,9 +22,9 @@ server.post('/login',(req:Request,res:Response)=>{
 server.post('/logout',(req:Request,res:Response)=>{
     auth_controller.logout(req,res)
 })
-// server.get('/refresh',(req,res)=>{
-//     refreshTokenController.handleRefreshToken(req,res)
-// })
+server.post('/refresh',(req:Request,res:Response)=>{
+    auth_controller.refresh(req,res)
+})
 // server.post('/updateRoutine',(req,res)=>{
 // routineController.updateRoutine(req,res)
 // })
@@ -53,4 +53,3 @@ server.post('/routines/delete',auth_controller.requireAuth,(req:Request,res:Resp
 server.listen(PORT,()=>{
     console.log("Server is up and running!")
 })
-

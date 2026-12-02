@@ -42,6 +42,65 @@ async function login(req, res) {
 
 	res.status(200).json({ user: data.user });
 }
+
+async function refresh(req, res) {
+	const refreshToken = req.cookies && req.cookies.refresh_token;
+	if (!refreshToken) {
+		return res.status(401).json({ error: "Missing refresh token" });
+	}
+
+	let response;
+	let data;
+	try {
+		response = await fetch(
+			`${process.env.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					apikey: process.env.SUPABASE_PUBLISHABLE_KEY,
+				},
+				body: JSON.stringify({ refresh_token: refreshToken }),
+			},
+		);
+		data = await response.json();
+	} catch (error) {
+		console.error("Failed to refresh Supabase session:", error);
+		return res.status(502).json({ error: "Failed to refresh session" });
+	}
+
+	if (!response.ok) {
+		return res.status(response.status).json({
+			error:
+				data.error_description ||
+				data.msg ||
+				data.message ||
+				"Failed to refresh session",
+		});
+	}
+
+	if (!data.access_token || !data.refresh_token) {
+		return res.status(502).json({ error: "Invalid refresh response" });
+	}
+
+	res.cookie("access_token", data.access_token, {
+		httpOnly: true,
+		secure: true,
+		sameSite: "strict",
+		maxAge:
+			(typeof data.expires_in === "number" ? data.expires_in : 60 * 60) *
+			1000,
+	});
+
+	res.cookie("refresh_token", data.refresh_token, {
+		httpOnly: true,
+		secure: true,
+		sameSite: "strict",
+		maxAge: 60 * 60 * 24 * 30 * 1000,
+	});
+
+	return res.status(200).json({ user: data.user });
+}
 async function logout(req, res) {
 	const token = req.cookies["access_token"];
 	if (token == undefined)
@@ -66,6 +125,7 @@ async function logout(req, res) {
 	return res.status(200).json({ msg: "Succesfully logged out" });
 }
 async function requireAuth(req, res, next) {
+	console.log(req.cookies)
 	const token = req.cookies.access_token;
 
 	if (!token) return res.status(401).json({ error: "Missing token" });
@@ -85,4 +145,4 @@ async function requireAuth(req, res, next) {
 
 	next();
 }
-module.exports = { login, logout, requireAuth };
+module.exports = { login, refresh, logout, requireAuth };

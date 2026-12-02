@@ -8,6 +8,7 @@ import { AuthenticatedGetRequest,  AuthenticatedPostRequest} from '../models/Aut
 
 async function getRoutines(req:AuthenticatedGetRequest, res:Response) {
   try {
+    console.log(req)
 // 1. Guard against missing authentication/user object
     const userId = req.user.id;
     if (!userId) {
